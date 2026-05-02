@@ -21,7 +21,7 @@ This skill is the crux of the business logic. Key decisions are not yet made:
 - Whether the skill processes one company or loops over the full list
 - Resolution of OQ-1: bulk data write strategy (see CLAUDE.md)
 - Resolution of OQ-2: jobs file format (see CLAUDE.md)
-- Exact output contract the planner expects back
+- Exact output contract the orchestrator expects back
 
 ## When to build it
 
@@ -32,7 +32,9 @@ Revisit when:
 
 ## Intended future behavior (design notes only, not implemented)
 
-Receives: a single company entry from `tracked-companies.yml`  
-Executes: fetches job listings from the company's ATS URL  
-Returns: structured job entries in the `data/jobs.yml` shape  
-Planner persists results to `data/jobs.yml`
+When implemented, this must remain a **pure executor (leaf)**:
+- The orchestrator decides which companies to scan and when.
+- This skill receives a single company entry from `tracked-companies.yml`.
+- It fetches job listings from the company's ATS URL.
+- It returns structured job entries in the `data/jobs.yml` shape.
+- The orchestrator persists results to `data/jobs.yml`.

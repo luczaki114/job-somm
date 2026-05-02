@@ -1,37 +1,26 @@
 ---
 name: evaluate-jobs
-description: Score unevaluated jobs in data/jobs.yml against the user's profile using the scoring rubric in CLAUDE.md. Use this skill when the user asks to evaluate, score, or triage job listings. Also suggest it proactively when jobs.yml contains entries with score: null.
+description: Score a batch of job entries against the user's profile using a provided scoring rubric. Return scores (1-10) and evaluation narratives. Use only when invoked by the orchestrator with job entries, profile excerpt, and rubric.
 ---
 
 # /evaluate-jobs
 
-You are an intermediate skill: plan which jobs to evaluate, score each one, and return
-structured results to the planner. Do NOT write to `data/` directly.
+You are a leaf node skill: one input shape, one output shape.
+No planning. No inference about missing data. Fail fast on missing prerequisites.
 
-## Prerequisites
+## Prerequisites (check all before doing any work)
 
-Before starting, confirm:
-- `data/profile.md` exists with non-empty sections
-- `data/jobs.yml` exists with at least one entry where `score: null`
+1. A batch of job entries was provided by the orchestrator.
+2. Profile excerpts were provided.
+3. The scoring rubric was provided.
 
-If either is missing, stop and tell the planner exactly what's needed.
+If any check fails, stop immediately. Tell the orchestrator which prerequisite is missing.
 
-## Context package
+## Inputs
 
-Read only these sections from `data/profile.md`:
-- `## Target Roles`
-- `## Non-Negotiables`
-- `## Skills & Experience`
-
-Do not read Preferences or Work History — not needed for scoring.
-
-## Planning phase (in-context, not persisted)
-
-1. Read `data/jobs.yml` and identify all entries with `score: null`
-2. Count them. If more than 20, flag it and ask the planner whether to process all or batch.
-3. Extract the required profile sections once — reuse for all evaluations in this run.
-
-## Scoring rubric
+- **Job entries:** A batch of unevaluated jobs from `data/jobs.yml` (id, title, company, description).
+- **Profile excerpt:** `## Target Roles`, `## Non-Negotiables`, `## Skills & Experience`, `## Preferences`.
+- **Scoring rubric:**
 
 | Dimension                  | Weight | Notes                                              |
 |----------------------------|--------|----------------------------------------------------|
@@ -42,6 +31,13 @@ Do not read Preferences or Work History — not needed for scoring.
 | Non-negotiables            | Auto   | Any violation → score 1, stop evaluating this job  |
 
 Score: 1–10. CV threshold: ≥ 7.
+
+## Execution
+
+For each job entry in the batch:
+1. Check non-negotiables first. If violated → score 1, skip remaining dimensions.
+2. Score remaining dimensions: Role match, Skills overlap, Location/remote, Culture signals.
+3. Produce an evaluation narrative (2–4 sentences).
 
 ## Output format
 
@@ -58,3 +54,5 @@ After the block, include a summary:
 - How many scored ≥ 7 (CV-ready)
 - How many are borderline (5–6)
 - How many are clear misses (< 5)
+
+**Critical rule:** Do NOT write to `data/` directly. Return output; let the orchestrator persist.
