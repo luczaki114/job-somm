@@ -1,6 +1,6 @@
 ---
 name: generate-cv
-description: Generate a tailored CV for a single high-scoring job. Use this skill when the user asks to generate a CV, apply to a job, or write a resume for a specific role. Requires a job-id from data/jobs.yml with score ≥ 7. Also suggest it proactively when jobs.yml has high-scoring entries with no file in applications/.
+description: Generate a tailored CV for a single high-scoring job. Use when the user asks to generate a CV, apply to a job, or write a resume for a specific role. Requires a job-id from data/jobs.yml with score ≥ 7. Also suggest it proactively when jobs.yml has high-scoring entries with no file in applications/.
 ---
 
 # /generate-cv
@@ -15,7 +15,7 @@ No planning. No inference about missing data. Fail fast on missing prerequisites
 3. That entry has `score ≥ 7`.
 4. `data/profile.md` exists with non-empty `## Work History` and `## Skills & Experience`.
 
-If any check fails, stop immediately. Tell the planner which prerequisite is missing and what's needed to fix it.
+If any check fails, stop immediately. Tell the orchestrator which prerequisite is missing and what's needed to fix it.
 
 ## Context package
 
@@ -51,5 +51,4 @@ Structure:
 ## Education
 ```
 
-Return the full CV content. The planner will save it to `applications/<job-id>.md` and
-update the `cv_path` field in `data/jobs.yml`.
+Return the full CV content. The orchestrator will save it to `applications/<job-id>.md` and update the `cv_path` field in `data/jobs.yml`.

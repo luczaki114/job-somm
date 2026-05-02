@@ -21,14 +21,24 @@ Claude Code (CLAUDE.md)          PLANNER ONLY
 │  Reads project state. Decides what to do next. Invokes skills.
 │  Never executes detail work itself. Only writer to data/.
 │
-├── /curate-companies             PLANNER + EXECUTOR (intermediate)
-│   Plans: which industries/sizes/signals match profile
-│   Executes: web research → returns company entries to planner
+├── /build-profile                SETUP (special)
+│   Receives: partial profile (may be empty)
+│   Executes: interviews user, returns complete profile.md content
+│   Planner persists → data/profile.md
+│
+├── /edit-profile                 SETUP (special)
+│   Receives: full current profile + update request
+│   Executes: mutates profile, spot-checks inconsistencies, returns updated content
+│   Planner persists → data/profile.md
+│
+├── /curate-companies             EXECUTOR ONLY (leaf)
+│   Receives: research brief + profile excerpt (from orchestrator)
+│   Executes: web research → returns company entries
 │   Planner persists → data/tracked-companies.yml
 │
-├── /evaluate-jobs                PLANNER + EXECUTOR (intermediate)
-│   Plans: which jobs are unevaluated, extract relevant profile sections
-│   Executes: scores each job → returns evaluations to planner
+├── /evaluate-jobs                EXECUTOR ONLY (leaf)
+│   Receives: batch of job entries + profile excerpt + rubric (from orchestrator)
+│   Executes: scores each job → returns evaluations
 │   Planner persists → data/jobs.yml (score + evaluation fields)
 │
 ├── /generate-cv                  EXECUTOR ONLY (leaf)
@@ -43,8 +53,8 @@ Claude Code (CLAUDE.md)          PLANNER ONLY
     NOTE: This is the crux of business logic. Stub only. Define scope before building.
 ```
 
-**Core rule:** The planner is the only entity that writes to `data/`. Skills compute and
-return structured output. The planner decides what to persist.
+**Core rule:** The orchestrator is the only entity that writes to `data/`. Skills compute and
+return structured output. The orchestrator decides what to persist. No skill may plan or decide scope.
 
 ---
 
@@ -61,7 +71,7 @@ job-somm/
 │   └── (cv.pdf, notes.md, etc.)    Drop zone for user-provided source material.
 │
 ├── data/                         ← AGENT writes here. Never overwritten on load.
-│   ├── profile.md                  Critical path. Hard stop if missing.
+│   ├── profile.md                  Critical path. Triggers /build-profile if missing or empty.
 │   ├── tracked-companies.yml       Agent-managed only. Human never touches.
 │   └── jobs.yml                    Format TBD (see OQ-2). Includes eval fields.
 │
@@ -70,6 +80,8 @@ job-somm/
 │
 └── .claude/
     └── skills/
+            ├── build-profile/SKILL.md
+        ├── edit-profile/SKILL.md
         ├── curate-companies/SKILL.md
         ├── evaluate-jobs/SKILL.md
         ├── generate-cv/SKILL.md
@@ -92,7 +104,8 @@ On every session start:
 
 ```
 1. Check data/profile.md
-   └── MISSING → hard stop. Ask user to provide info directly (don't check context/ yet).
+   └── MISSING or empty sections → invoke /build-profile. Skill interviews user and returns
+       complete profile content. Orchestrator writes to data/profile.md.
 
 2. Check data/tracked-companies.yml
    └── MISSING → soft prompt: "Run /curate-companies to build your company list."
@@ -173,8 +186,10 @@ Each skill receives only the profile sections it needs. Full profile is never in
 
 | Skill                | Profile sections consumed                              |
 |----------------------|--------------------------------------------------------|
+| `/build-profile`     | Full profile (if partially filled)                     |
+| `/edit-profile`      | Full current profile + update request                  |
 | `/curate-companies`  | Target Roles, Preferences, Non-Negotiables             |
-| `/evaluate-jobs`     | Target Roles, Non-Negotiables, Skills & Experience     |
+| `/evaluate-jobs`     | Target Roles, Non-Negotiables, Skills & Experience, Preferences |
 | `/generate-cv`       | Full Work History, Skills & Experience, Target Role    |
 | `/scan-jobs`         | None (reads tracked-companies.yml only)                |
 
@@ -182,11 +197,17 @@ Each skill receives only the profile sections it needs. Full profile is never in
 
 ## 7. Skill Behaviour Rules
 
-### Intermediate skills (`/curate-companies`, `/evaluate-jobs`)
-1. Open with a planning phase (in-context only, not persisted)
+### Executor skills (all skills)
+1. Receive explicit inputs from the orchestrator (research brief, job batch, rubric, etc.)
 2. Extract only the required profile sections (see table above)
 3. Execute the task
-4. Return structured output to the planner
+4. Return structured output to the orchestrator
+
+### Setup skills (`/build-profile`, `/edit-profile`)
+1. Receive profile content (empty, partial, or full) from the orchestrator
+2. Interview the user to build or mutate the profile
+3. Return the complete profile.md content
+4. Let the orchestrator persist to `data/`
 
 ### Leaf node skills (`/generate-cv`, `/scan-jobs`)
 1. Open with a hard prerequisite check — fail fast if inputs are missing
@@ -232,21 +253,21 @@ These are unresolved. Revisit with the user as relevant work surfaces.
 - **Revisit when:** `jobs.yml` format is defined / data volume becomes concrete
 
 ### OQ-3: `context/` folder read strategy
-- **Default:** do not read `context/` unless explicitly asked by the user
-- **Question:** When and how should the agent bootstrap from user-provided files?
-  Should a missing `profile.md` trigger a `context/` scan automatically?
-- **Revisit when:** user asks, or a skill needs to bootstrap from user files
+- **Default:** do not read `context/` unless the user explicitly asks or a skill is instructed to.
+- **Question:** Should `/build-profile` auto-scan `context/` for CVs, notes, or LinkedIn exports to pre-populate answers before interviewing?
+- **Revisit when:** implementing `/build-profile` or when user drops files into `context/`
 
 ---
 
 ## 10. Build Order
 
-1. **`CLAUDE.md`** — state machine, profile protocol, scoring rubric placeholder, OQ board
-2. **`data/` schema stubs** — empty `tracked-companies.yml`, `profile.md` template
-3. **`/evaluate-jobs`** — no web access, pure reasoning, easiest to iterate
-4. **`/generate-cv`** — depends on profile + evaluation, pure generation
-5. **`/curate-companies`** — light web search, needs profile
-6. **`/scan-jobs`** — last, most complex, define scope before writing a single line
+1. **`CLAUDE.md`** — state machine, profile protocol, scoring rubric, OQ board
+2. **`/build-profile`** + **`/edit-profile`** — setup skills, no dependencies
+3. **`data/` schema stubs** — empty `tracked-companies.yml`, `profile.md` template
+4. **`/evaluate-jobs`** — pure reasoning executor, needs profile
+5. **`/generate-cv`** — pure generation executor, depends on profile + evaluation
+6. **`/curate-companies`** — web research executor, needs profile brief from orchestrator
+7. **`/scan-jobs`** — last, most complex, define scope before writing a single line
 
 ---
 
