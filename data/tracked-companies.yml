@@ -1,0 +1,18 @@
+# tracked-companies.yml
+# Written by: planner only. Do not edit manually.
+# Read by: /scan-jobs, /evaluate-jobs, /curate-companies (as reference)
+#
+# status values:
+#   pending  — added, not yet scanned
+#   scanned  — /scan-jobs has processed this company
+#   skipped  — excluded (manually or automatically)
+#
+# last_scanned: set after /scan-jobs runs (see OQ-1 in CLAUDE.md for ownership question)
+
+# --- schema reference (delete this block before first real entry) ---
+# - name: Acme Corp
+#   url: https://acme.example.com
+#   ats_url: https://acme.example.com/careers  # null if unknown
+#   added_at: 2026-05-01
+#   status: pending
+#   last_scanned: null
