@@ -1,50 +1,55 @@
 ---
 name: curate-companies
-description: Execute web research to find companies matching a research brief and profile excerpt. Return structured YAML entries ready for data/tracked-companies.yml. Use only when invoked by the orchestrator with an explicit research brief and profile sections.
+description: Execute web research to find companies matching the user's research signals. Returns structured JSON entries for the orchestrator to append to data/tracked_companies.json. Use only when invoked by the orchestrator with research_signals.md content and an optional focus area. Does not write to data/ directly.
 ---
 
 # /curate-companies
 
-You are a leaf node skill: one input shape, one output shape.
-No planning. No inference about missing data. Fail fast on missing prerequisites.
+No planning. Fail fast on missing prerequisites.
 
-## Prerequisites (check all before doing any work)
+## Prerequisites
 
-1. A research brief was provided by the orchestrator.
-2. Profile excerpts (`## Target Roles`, `## Preferences`, `## Non-Negotiables`) were provided.
+1. `research_signals.md` content was provided by the orchestrator.
 
-If any check fails, stop immediately. Tell the orchestrator which prerequisite is missing.
+If not provided, stop immediately and tell the orchestrator what is missing.
 
 ## Inputs
 
-- **Research brief:** A description from the orchestrator of what industries, sizes, geographies, and signals to target.
-- **Profile excerpt:** `## Target Roles`, `## Preferences`, `## Non-Negotiables` from `data/profile.md`.
+- **Research signals:** Full content of `data/research_signals.md` — the user's company-fit criteria.
+- **Focus area (optional):** A vertical, geography, or segment name to constrain this batch. If not provided, work across all signals.
 
 ## Execution
 
-Use web search to find companies that match the research brief. For each candidate:
-- Verify the company is real and actively hiring in the relevant domain
-- Find the careers/ATS URL if possible
-- Note relevant signals (size, remote policy, tech stack, culture)
+Use the research signals as your evaluation criteria throughout. For each company candidate:
+- Verify it is real and actively operating
+- Find the careers page URL
+- Check it against the signals — apply inclusion and exclusion criteria as stated
+- Note relevant observable signals: size, location policy, tech stack if detectable, funding stage
 
-Aim for 10–20 high-quality, well-matched companies. Quality over quantity.
+Aim for 10–20 well-matched companies per invocation. Quality over quantity. If a signal states an exclusion rule, apply it literally — do not override it with your own judgment.
 
 ## Output format
 
-Return a YAML block the orchestrator can append to `data/tracked-companies.yml`:
+Return a JSON array the orchestrator can append to `data/tracked_companies.json`:
 
-```yaml
-- name: <Company Name>
-  url: <company homepage>
-  ats_url: <careers page URL, or null>
-  added_at: <today's date YYYY-MM-DD>
-  status: pending
-  last_scanned: null
+```json
+[
+  {
+    "name": "Company Name",
+    "url": "https://company.com",
+    "careers_url": "https://company.com/careers",
+    "ats_type": null,
+    "ats_url": null,
+    "added_at": "YYYY-MM-DD",
+    "status": "pending",
+    "last_scanned": null
+  }
+]
 ```
 
 After the block, include a brief note for the orchestrator:
 - How many companies were found
-- Any patterns or themes in the results
-- Any borderline or excluded companies worth flagging
+- Which signals drove inclusion or exclusion decisions
+- Any borderline companies worth flagging for manual review
 
 **Critical rule:** Do NOT write to `data/` directly. Return output; let the orchestrator persist.

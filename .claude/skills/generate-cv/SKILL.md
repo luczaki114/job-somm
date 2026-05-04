@@ -1,30 +1,29 @@
 ---
 name: generate-cv
-description: Generate a tailored CV for a single high-scoring job. Use when the user asks to generate a CV, apply to a job, or write a resume for a specific role. Requires a job-id from data/jobs.yml with score ≥ 7. Also suggest it proactively when jobs.yml has high-scoring entries with no file in applications/.
+description: Generate a tailored CV for a single high-scoring job. Use when the user asks to generate a CV, apply to a job, or write a resume for a specific role. Requires a job-id from data/jobs.json with score ≥ 7. Also suggest it proactively when jobs.json has high-scoring entries with no file in applications/.
 ---
 
 # /generate-cv
 
-You are a leaf node skill: one input shape, one output shape.
 No planning. No inference about missing data. Fail fast on missing prerequisites.
 
 ## Prerequisites (check all before doing any work)
 
 1. A `job-id` was provided as an argument.
-2. `data/jobs.yml` contains an entry with that exact id.
+2. `data/jobs.json` contains an entry with that exact id.
 3. That entry has `score ≥ 7`.
 4. `data/profile.md` exists with non-empty `## Work History` and `## Skills & Experience`.
 
 If any check fails, stop immediately. Tell the orchestrator which prerequisite is missing and what's needed to fix it.
 
-## Context package
+## Inputs
 
 Read only these from `data/profile.md`:
 - `## Work History`
 - `## Skills & Experience`
 - `## Target Roles`
 
-Also read the full job entry from `data/jobs.yml` (title, company, description, evaluation).
+Also read the full job entry from `data/jobs.json` (title, company, description, evaluation).
 
 ## Output
 
@@ -51,4 +50,4 @@ Structure:
 ## Education
 ```
 
-Return the full CV content. The orchestrator will save it to `applications/<job-id>.md` and update the `cv_path` field in `data/jobs.yml`.
+Return the full CV content. The orchestrator will save it to `applications/<job-id>.md` and update the `cv_path` field in `data/jobs.json`.
