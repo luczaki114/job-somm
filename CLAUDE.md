@@ -5,12 +5,12 @@ that fit them, then generate tailored applications to land the job.
 
 ---
 
-## On Every Session Start — Boot State Machine
+## On Every Session Start — Boot Sequence
 
 Run through these checks IN ORDER. Stop at the first issue and tell the user what's needed.
 
 ### 1. Check `data/meta_profile.md`
-- MISSING or empty → Invoke `/build-meta-profile`. The skill scans `context/`, interviews the user, and returns raw meta_profile content. Write it to `data/meta_profile.md`. Then immediately invoke steps 2 and 3.
+- MISSING or empty → Notify user: "No meta profile found. Create `data/meta_profile.md` using the template in `examples/meta_profile.example.md`, then re-run the session."
 - PRESENT and populated → continue.
 
 ### 2. Check `data/profile.md`
@@ -21,18 +21,18 @@ Run through these checks IN ORDER. Stop at the first issue and tell the user wha
 - MISSING or empty → Invoke `/infer-research-signals`. Pass full `data/meta_profile.md`. Write the returned content to `data/research_signals.md`.
 - PRESENT → continue.
 
-### 4. Check `data/tracked-companies.yml`
-- MISSING or empty → Soft prompt: "No companies tracked yet. Run `/curate-companies` to build your target list."
+### 4. Check `data/tracked_companies.json`
+- MISSING or empty array → Soft prompt: "No companies tracked yet. Run `/curate-companies` to build your target list, or load a prebuilt company list directly into `data/tracked_companies.json`."
 - PRESENT → continue.
 
-### 5. Check `data/jobs.yml`
-- MISSING → Soft prompt: "No jobs scanned yet. Run `/scan-jobs` once companies are tracked." (Note: `/scan-jobs` is a stub — tell the user if invoked.)
+### 5. Check `data/jobs.json`
+- MISSING or empty array → Soft prompt: "No jobs scanned yet. Run `/detect-ats` on your tracked companies, then `/company-scan` to fetch listings."
 - PRESENT → continue.
 
-### 6. Check `data/jobs.yml` for unevaluated entries (`score: null`)
-- FOUND → Suggest `/evaluate-jobs`.
+### 6. Check `data/jobs.json` for unevaluated entries (`score: null`)
+- FOUND → Suggest `/evaluate-job`.
 
-### 7. Check `data/jobs.yml` for high-scoring entries (`score ≥ 7`) without a file in `applications/`
+### 7. Check `data/jobs.json` for high-scoring entries (`score ≥ 7`) without a file in `applications/`
 - FOUND → Suggest `/generate-cv <job-id>`.
 
 ### 8. All clear → Surface any relevant open questions from the OQ board below, then await instruction.
@@ -52,8 +52,9 @@ Run through these checks IN ORDER. Stop at the first issue and tell the user wha
 | `data/meta_profile.md` | Source of truth | `build-meta-profile` | Everything about the user as a job seeker — raw, no predetermined shape |
 | `data/profile.md` | Distillation | `distill-profile` | Standard job-seeker fields required by downstream skills |
 | `data/research_signals.md` | Distillation | `infer-research-signals` | Company-fit criteria — shape follows signals present in meta_profile |
-| `data/tracked-companies.yml` | Cache | Orchestrator | Company pipeline entries |
-| `data/jobs.yml` | Cache | Orchestrator | Job listings, scores, CV paths |
+| `data/tracked_companies.json` | Cache | Orchestrator | Company pipeline entries with ATS detection results |
+| `data/jobs.json` | Cache | Orchestrator | Job listings, scores, CV paths |
+| `data/company_fit/{slug}.md` | Cache | Orchestrator | Company fit brief for evaluation context — one file per company |
 
 When `meta_profile.md` is updated, re-run `distill-profile` and `infer-research-signals` to keep distillations in sync.
 
@@ -79,16 +80,18 @@ A section may contain a gap note if the relevant information is absent from `met
 
 ### Context packages — what each skill receives
 
-| Skill                       | Receives                                                                          |
-|-----------------------------|-----------------------------------------------------------------------------------|
-| `/build-meta-profile`       | All files in `context/` + conversation                                            |
-| `/distill-profile`          | Full `data/meta_profile.md`                                                       |
-| `/infer-research-signals`   | Full `data/meta_profile.md`                                                       |
-| `/edit-meta-profile`        | Full `data/meta_profile.md` + update request                                      |
-| `/curate-companies`         | Full `data/research_signals.md` + optional focus area                             |
-| `/evaluate-jobs`            | `profile.md`: Target Roles, Non-Negotiables, Skills & Experience, Preferences    |
-| `/generate-cv`              | `profile.md`: Work History, Skills & Experience, Target Roles                    |
-| `/scan-jobs`                | None (reads `tracked-companies.yml` directly)                                     |
+| Skill                       | Receives                                                                                        |
+|-----------------------------|-------------------------------------------------------------------------------------------------|
+| `/build-meta-profile`       | All files in `context/` + conversation                                                          |
+| `/distill-profile`          | Full `data/meta_profile.md`                                                                     |
+| `/infer-research-signals`   | Full `data/meta_profile.md`                                                                     |
+| `/edit-meta-profile`        | Full `data/meta_profile.md` + update request                                                    |
+| `/curate-companies`         | Full `data/research_signals.md` + optional focus area                                           |
+| `/detect-ats`               | Batch of company entries from `tracked_companies.json` where `ats_type` is null                 |
+| `/company-scan`             | Single company entry from `tracked_companies.json` with `ats_type` and `ats_url` set            |
+| `/research-company`         | Company name + full `data/research_signals.md`                                                  |
+| `/evaluate-job`             | Job batch + profile excerpt (Target Roles, Non-Negotiables, Skills & Experience, Preferences) + company briefs from `data/company_fit/` + scoring rubric |
+| `/generate-cv`              | `profile.md`: Work History, Skills & Experience, Target Roles                                  |
 
 **Rule:** Extract only the required sections before invoking a skill. Never inject the full profile into skills that don't need it.
 
@@ -96,16 +99,18 @@ A section may contain a gap note if the relevant information is absent from `met
 
 ## Skill Index
 
-| Skill                     | Type                   | Description                                                            |
-|---------------------------|------------------------|------------------------------------------------------------------------|
-| `/build-meta-profile`     | Setup                  | Scan context/ + interview → raw `meta_profile.md`                     |
-| `/distill-profile`        | Executor (leaf)        | `meta_profile.md` → structured `profile.md`                           |
-| `/infer-research-signals` | Executor (leaf)        | `meta_profile.md` → company-fit `research_signals.md`                 |
-| `/edit-meta-profile`      | Setup                  | Mutate `meta_profile.md`; orchestrator re-distills downstream          |
-| `/curate-companies`       | Executor (leaf)        | `research_signals.md` → company YAML entries                           |
-| `/evaluate-jobs`          | Executor (leaf)        | Score jobs against profile per rubric                                  |
-| `/generate-cv`            | Executor (leaf)        | Generate tailored CV for a single high-scoring job                     |
-| `/scan-jobs`              | Executor (leaf) — STUB | Fetch job listings for a company (not yet implemented)                 |
+| Skill                     | Type            | Description                                                                        |
+|---------------------------|-----------------|------------------------------------------------------------------------------------|
+| `/build-meta-profile`     | Setup           | Scan context/ + interview → raw `meta_profile.md`                                 |
+| `/distill-profile`        | Executor | `meta_profile.md` → structured `profile.md`                                       |
+| `/infer-research-signals` | Executor | `meta_profile.md` → company-fit `research_signals.md`                             |
+| `/edit-meta-profile`      | Setup           | Mutate `meta_profile.md`; orchestrator re-distills downstream                     |
+| `/curate-companies`       | Executor | `research_signals.md` → company JSON entries; also accepts a prebuilt list        |
+| `/detect-ats`             | Executor | Fingerprint ATS system for a batch of companies → `ats_type` + `ats_url`          |
+| `/company-scan`           | Executor | ATS API → Playwright fallback → job listings for a single company                 |
+| `/research-company`       | Executor | Web search → company fit brief for `data/company_fit/{slug}.md`                  |
+| `/evaluate-job`          | Executor | Score jobs against profile + company briefs per rubric                            |
+| `/generate-cv`            | Executor | Generate tailored CV for a single high-scoring job                                |
 
 **Core rule:** The orchestrator is the only entity that writes to `data/`. Skills compute and return structured output. The orchestrator decides what to persist.
 
@@ -115,23 +120,40 @@ A section may contain a gap note if the relevant information is absent from `met
 
 ### Company Research Planning
 
-When the user asks to curate companies, or when `tracked-companies.yml` is empty:
+When the user asks to curate companies, or when `tracked_companies.json` is empty:
 
 1. Read `data/research_signals.md` — this is the complete input for the skill.
 2. Determine the focus area for this batch. Default: local geography first (lowest relocation friction), then by domain-fit priority as expressed in `research_signals.md`.
 3. Invoke `/curate-companies` with: full `research_signals.md` + focus area.
-4. Receive YAML entries → verify against signals, then append to `data/tracked-companies.yml`.
+4. Receive JSON entries → verify against signals, then append to `data/tracked_companies.json`.
 5. Repeat for remaining focus areas until coverage is sufficient or user says stop.
+
+**Alternative:** A prebuilt company list (e.g. from `context/`) can be loaded directly into `data/tracked_companies.json`, skipping `/curate-companies`. Use the `tracked_companies.json` schema — ensure `ats_type` is null for all entries so `/detect-ats` will process them.
+
+### Company Scan Planning
+
+When the user asks to scan companies for jobs, or when `jobs.json` is empty:
+
+1. Read `data/tracked_companies.json` → filter entries where `ats_type` is null.
+2. If any found → invoke `/detect-ats` with that batch → receive JSON patch → write `ats_type` and `ats_url` back to matching entries in `tracked_companies.json`.
+3. For each company in `tracked_companies.json` where `status` is `pending`:
+   a. Invoke `/company-scan` with the company entry.
+   b. Receive job entries → append to `data/jobs.json`.
+   c. Update company entry: `status: "scanned"`, `last_scanned: <today>`.
+4. Tell the user how many jobs were found across all companies.
 
 ### Job Evaluation Planning
 
-When the user asks to evaluate jobs, or when `jobs.yml` contains unevaluated entries:
+When the user asks to evaluate jobs, or when `jobs.json` contains unevaluated entries:
 
-1. Read `data/jobs.yml` → filter entries where `score: null`.
+1. Read `data/jobs.json` → filter entries where `score` is null.
 2. If count > 20, decide batch size (default 20) or ask the user.
-3. Extract from `data/profile.md`: `## Target Roles`, `## Non-Negotiables`, `## Skills & Experience`, `## Preferences`.
-4. Invoke `/evaluate-jobs` with: batch of job entries + profile excerpt + scoring rubric.
-5. Receive evaluations → write `score` and `evaluation` fields into `data/jobs.yml`.
+3. For each unique company in the batch:
+   a. Check `data/company_fit/{slug}.md` — if missing → invoke `/research-company` with company name + full `research_signals.md` → write returned content to `data/company_fit/{slug}.md`.
+   b. If company is not in `tracked_companies.json` AND the brief concludes `Fit: Strong` or `Fit: Acceptable` → add a new entry to `tracked_companies.json` for future scanning.
+4. Extract from `data/profile.md`: `## Target Roles`, `## Non-Negotiables`, `## Skills & Experience`, `## Preferences`.
+5. Invoke `/evaluate-job` with: job batch + profile excerpt + scoring rubric + all relevant company briefs.
+6. Receive evaluations → write `score`, `evaluation`, and `company_fit` fields into `data/jobs.json`.
 
 ---
 
@@ -156,15 +178,16 @@ When triggered:
 
 ## Scoring Rubric
 
-Used by `/evaluate-jobs` to score jobs consistently. Score: 1–10.
+Used by `/evaluate-job` to score jobs consistently. Score: 1–10.
 
 | Dimension                  | Weight | Notes                                              |
 |----------------------------|--------|----------------------------------------------------|
+| Company fit                | Auto   | Brief verdict `Weak` → score 1, stop evaluating   |
+| Non-negotiables            | Auto   | Any violation → score 1, stop evaluating           |
 | Role match                 | High   | Title, seniority, core responsibilities            |
 | Skills overlap             | High   | Required vs. profile skills                        |
 | Location / remote          | Medium | Per Preferences section of profile                 |
-| Culture / values signals   | Medium | Inferred from job description                      |
-| Non-negotiables            | Auto   | Any violation → score 1, stop evaluating this job  |
+| Culture / values signals   | Medium | Inferred from job description and company brief    |
 
 **CV generation threshold:** Score ≥ 7 → generate CV. Score < 7 → skip.
 
@@ -179,25 +202,31 @@ Used by `/evaluate-jobs` to score jobs consistently. Score: 1–10.
 - After `/distill-profile` returns → write to `data/profile.md`.
 - After `/infer-research-signals` returns → write to `data/research_signals.md`.
 - After `/edit-meta-profile` returns → write `data/meta_profile.md`, then re-run `/distill-profile` and `/infer-research-signals`.
-- After `/curate-companies` returns → append entries to `data/tracked-companies.yml`.
-- After `/evaluate-jobs` returns → write `score` and `evaluation` fields into `data/jobs.yml`.
-- After `/generate-cv` returns → save the CV to `applications/<job-id>.md` and update `cv_path` in `data/jobs.yml`.
+- After `/curate-companies` returns → append entries to `data/tracked_companies.json`.
+- After `/detect-ats` returns → write `ats_type` and `ats_url` fields to matching entries in `tracked_companies.json`.
+- After `/company-scan` returns → append job entries to `data/jobs.json`; update `status` and `last_scanned` on the company entry in `tracked_companies.json`.
+- After `/research-company` returns → write to `data/company_fit/{slug}.md`. If the company is not in `tracked_companies.json` and fit is Strong or Acceptable, add an entry.
+- After `/evaluate-job` returns → write `score`, `evaluation`, and `company_fit` fields into `data/jobs.json`.
+- After `/generate-cv` returns → save the CV to `applications/<job-id>.md` and update `cv_path` in `data/jobs.json`.
 
 ---
 
-## Open Architecture Questions (OQ Board)
+## Open Questions
 
 Unresolved design decisions. **Do not resolve autonomously — ask the user first.**
 
 ### OQ-1: Planner-writes rule for bulk data
 - **Default:** planner is the only writer to `data/`
-- **Question:** Does this hold for bulk output (e.g. `/scan-jobs` returning hundreds of jobs)? A staging-file pattern may be needed for large payloads.
-- **Revisit when:** implementing `/scan-jobs`
+- **Question:** Does this hold for bulk output (e.g. `/company-scan` returning hundreds of jobs across many companies)? A staging-file pattern may be needed for large payloads.
+- **Revisit when:** scanning volume becomes concrete.
 
-### OQ-2: YAML vs JSON for machine-generated data
-- **Default:** YAML (`tracked-companies.yml`, `jobs.yml`)
-- **Question:** Is YAML the right format for agent-only, potentially high-volume files? YAML's human-readability advantage is reduced if humans never edit it.
-- **Revisit when:** `jobs.yml` format is finalized or data volume becomes concrete
+### OQ-4: `detect-ats` cache invalidation
+- **Default:** skip companies that already have `ats_type` set — re-detection is manual only.
+- **Question:** Should there be an automatic staleness threshold (e.g. re-detect after 90 days)?
+- **Revisit when:** companies start changing ATS providers in practice.
+
+~~### OQ-2: YAML vs JSON for machine-generated data~~
+**RESOLVED** — switched to JSON (`tracked_companies.json`, `jobs.json`). Machine-generated, agent-primary reads/writes, no YAML ambiguity.
 
 ~~### OQ-3: `context/` folder read strategy~~
 **RESOLVED** — `/build-meta-profile` always scans `context/` before interviewing.
