@@ -10,7 +10,7 @@ that fit them, then generate tailored applications to land the job.
 Run through these checks IN ORDER. Stop at the first issue and tell the user what's needed.
 
 ### 1. Check `data/meta_profile.md`
-- MISSING or empty → Notify user: "No meta profile found. Create `data/meta_profile.md` using the template in `examples/meta_profile.example.md`, then re-run the session."
+- MISSING or empty → Invoke `/build-meta-profile`. The skill scans `context/`, interviews the user, and returns raw meta_profile content. Write it to `data/meta_profile.md`. Then immediately invoke steps 2 and 3.
 - PRESENT and populated → continue.
 
 ### 2. Check `data/profile.md`
