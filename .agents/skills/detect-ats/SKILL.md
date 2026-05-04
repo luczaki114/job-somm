@@ -3,7 +3,7 @@ name: detect-ats
 description: Fingerprint the ATS system for a batch of companies. Returns ats_type and ats_url for each entry. Use when tracked_companies.json contains entries with ats_type null. Does not write to data/ directly.
 ---
 
-# /detect-ats
+# detect-ats
 
 No planning. No inference about missing data. Fail fast on missing prerequisites.
 

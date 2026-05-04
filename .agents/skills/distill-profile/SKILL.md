@@ -4,7 +4,7 @@ description: Distill a structured job-seeker profile from meta_profile.md. Extra
 allowed-tools: Read
 ---
 
-# /distill-profile
+# distill-profile
 
 You are a pure executor. Read meta_profile.md, extract what maps to the required profile sections, and return the result. No interviews. No web search. No inference beyond what is present in the source.
 
@@ -20,7 +20,7 @@ These section headers are required because downstream skills read them by name. 
 - `## Skills & Experience` — technical skills, domains, tools, years of experience
 - `## Preferences` — location, remote/hybrid/onsite, salary range, company size, sector
 - `## Non-Negotiables` — hard filters that auto-fail a job
-- `## Work History` — employers, roles, dates, key achievements (used by `/generate-cv` — be detailed)
+- `## Work History` — employers, roles, dates, key achievements (used by generate-cv — be detailed)
 
 ## Execution
 
@@ -29,14 +29,14 @@ For each section:
 2. Synthesize it into the section as freeform narrative.
 3. If no relevant content exists in meta_profile, write the gap note below — do not fill it with inferences.
 
-Gap note format: `<!-- No data — update meta_profile.md and re-run /distill-profile -->`
+Gap note format: `<!-- No data — update meta_profile.md and re-run distill-profile -->`
 
 ## Output format
 
 ```markdown
 # Job Seeker Profile
 <!-- Distilled from data/meta_profile.md. Do not edit directly.
-     To update: run /edit-meta-profile, then re-run /distill-profile. -->
+     To update: run edit-meta-profile, then re-run distill-profile. -->
 
 ## Target Roles
 <content or gap note>

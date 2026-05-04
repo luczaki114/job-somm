@@ -1,9 +1,9 @@
 ---
 name: generate-cv
-description: Generate a tailored CV for a single high-scoring job. Use when the user asks to generate a CV, apply to a job, or write a resume for a specific role. Requires a job-id from data/jobs.json with score ≥ 7. Also suggest it proactively when jobs.json has high-scoring entries with no file in applications/.
+description: Generate a tailored CV for a single high-scoring job. Use when the user asks to generate a CV, apply to a job, or write a resume for a specific role. Requires a job-id from data/jobs.json with score ≥ 7. Also suggest it proactively when jobs.json has high-scoring entries with no file in output/.
 ---
 
-# /generate-cv
+# generate-cv
 
 No planning. No inference about missing data. Fail fast on missing prerequisites.
 
@@ -50,4 +50,4 @@ Structure:
 ## Education
 ```
 
-Return the full CV content. The orchestrator will save it to `applications/<job-id>.md` and update the `cv_path` field in `data/jobs.json`.
+Return the full CV content. The orchestrator will save it to `output/<job-id>.md` and update the `cv_path` field in `data/jobs.json`.

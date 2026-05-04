@@ -3,7 +3,7 @@ name: research-company
 description: Generate a company fit brief using web search. Assesses the company against the user's research signals. Returns markdown content for data/company_fit/{slug}.md. Use only when invoked by the orchestrator with a company name and research_signals.md content.
 ---
 
-# /research-company
+# research-company
 
 No planning. No inference about missing data. Fail fast on missing prerequisites.
 

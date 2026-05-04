@@ -3,7 +3,7 @@ name: evaluate-job
 description: Score a batch of job entries against the user's profile using a provided scoring rubric. Return scores (1-10) and evaluation narratives. Use only when invoked by the orchestrator with job entries, profile excerpt, company briefs, and rubric.
 ---
 
-# /evaluate-job
+# evaluate-job
 
 No planning. No inference about missing data. Fail fast on missing prerequisites.
 

@@ -4,7 +4,7 @@ description: Distill company research criteria from meta_profile.md. Output shap
 allowed-tools: Read
 ---
 
-# /infer-research-signals
+# infer-research-signals
 
 You are a pure executor. Read meta_profile.md and distill whatever company-fit criteria are present into a research signals document. No interviews. No web search. No categories assumed.
 
@@ -18,7 +18,7 @@ Read meta_profile. For each signal that relates to what makes a company a good o
 
 Do not apply a template. Do not look for predetermined categories. The shape of the output follows what is there. If a type of signal is not present in meta_profile, it does not appear in the output — do not invent a section for it.
 
-The output is used by `/curate-companies` as evaluation criteria during web research. Write it so a research agent can apply it directly: include enough context that the agent understands not just the criterion, but why it matters for this specific user.
+The output is used by `curate-companies` as evaluation criteria during web research. Write it so a research agent can apply it directly: include enough context that the agent understands not just the criterion, but why it matters for this specific user.
 
 If meta_profile contains no company-fit signals at all, return a document stating that — do not fabricate criteria.
 

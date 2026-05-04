@@ -3,7 +3,7 @@ name: curate-companies
 description: Execute web research to find companies matching the user's research signals. Returns structured JSON entries for the orchestrator to append to data/tracked_companies.json. Use only when invoked by the orchestrator with research_signals.md content and an optional focus area. Does not write to data/ directly.
 ---
 
-# /curate-companies
+# curate-companies
 
 No planning. Fail fast on missing prerequisites.
 

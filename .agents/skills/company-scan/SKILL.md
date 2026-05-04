@@ -3,7 +3,7 @@ name: company-scan
 description: Fetch open job listings for a single tracked company. Uses the ATS API if available, falls back to Playwright. Returns structured job entries for jobs.json. Use only when invoked by the orchestrator with a company entry from tracked_companies.json.
 ---
 
-# /company-scan
+# company-scan
 
 No planning. No inference about missing data. Fail fast on missing prerequisites.
 
