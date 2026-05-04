@@ -38,7 +38,7 @@ Run through these checks IN ORDER. Stop at the first issue and tell the user wha
 ### 8. All clear → Surface any relevant open questions from the OQ board below, then await instruction.
 
 **Critical rules:**
-- NEVER regenerate or overwrite existing `data/` files on load. `data/` is the cache — trust it.
+- NEVER regenerate or overwrite existing `data/` files on load. `data/` is the user's living pipeline database — trust it.
 - NEVER read `context/` unless the user explicitly asks or a skill is instructed to.
 - `data/meta_profile.md` is the source of truth. `data/profile.md` and `data/research_signals.md` are distillations — never edit them directly.
 - Surface next steps clearly. Tell the user what's ready — don't make them ask.
@@ -52,9 +52,9 @@ Run through these checks IN ORDER. Stop at the first issue and tell the user wha
 | `data/meta_profile.md` | Source of truth | `build-meta-profile` | Everything about the user as a job seeker — raw, no predetermined shape |
 | `data/profile.md` | Distillation | `distill-profile` | Standard job-seeker fields required by downstream skills |
 | `data/research_signals.md` | Distillation | `infer-research-signals` | Company-fit criteria — shape follows signals present in meta_profile |
-| `data/tracked_companies.json` | Cache | Orchestrator | Company pipeline entries with ATS detection results |
-| `data/jobs.json` | Cache | Orchestrator | Job listings, scores, CV paths |
-| `data/company_fit/{slug}.md` | Cache | Orchestrator | Company fit brief for evaluation context — one file per company |
+| `data/tracked_companies.json` | Pipeline state | Orchestrator | Company pipeline entries with ATS detection results |
+| `data/jobs.json` | Pipeline state | Orchestrator | Job listings, scores, evaluation, and application progress |
+| `data/company_fit/{slug}.md` | Pipeline state | Orchestrator | Company fit brief for evaluation context — one file per company |
 
 When `meta_profile.md` is updated, re-run `distill-profile` and `infer-research-signals` to keep distillations in sync.
 
