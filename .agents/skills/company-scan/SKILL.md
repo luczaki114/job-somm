@@ -61,7 +61,11 @@ Return a JSON array — one entry per open listing found:
     "score": null,
     "evaluation": null,
     "company_fit": null,
-    "cv_path": null
+    "skipped": false,
+    "cv_generated": false,
+    "cv_path": null,
+    "cover_letter_generated": false,
+    "cover_letter_path": null
   }
 ]
 ```
