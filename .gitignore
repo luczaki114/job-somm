@@ -1,0 +1,10 @@
+# User-specific context files — each user drops their own files here
+context/*
+!context/.gitkeep
+
+# User-specific pipeline data (personal content & generated distillations)
+data/meta_profile.md
+data/profile.md
+data/research_signals.md
+data/company_fit/*.md
+applications/*.md

@@ -23,7 +23,12 @@
       "Bash(git add *)",
       "Bash(git config *)",
       "Bash(git commit -m ' *)",
-      "Bash(git checkout *)"
+      "Bash(git checkout *)",
+      "Bash(Sort-Object FullName)",
+      "Bash(Out-Null)",
+      "Bash(Write-Output \"Directories created\")",
+      "Bash(Remove-Item -Recurse -Force \"C:\\\\Users\\\\lucza\\\\Projects\\\\job-somm\\\\.claude\\\\skills\\\\scan-jobs\")",
+      "Bash(Remove-Item -Force \"C:\\\\Users\\\\lucza\\\\Projects\\\\job-somm\\\\data\\\\tracked-companies.yml\")"
     ]
   },
   "enabledPlugins": {
