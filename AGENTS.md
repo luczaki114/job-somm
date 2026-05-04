@@ -99,6 +99,8 @@ A section may contain a gap note if the relevant information is absent from `met
 
 ## Skill Index
 
+> **Skills are domain-agnostic.** They contain no assumptions about user signals. Context lives in `data/meta_profile.md` and its distillations, passed explicitly by the orchestrator only to the skills that need them.
+
 | Skill                   | Type     | Description                                                                        |
 |-------------------------|----------|------------------------------------------------------------------------------------|
 | `build-meta-profile`    | Setup    | Scan context/ + interview → raw `meta_profile.md`                                 |

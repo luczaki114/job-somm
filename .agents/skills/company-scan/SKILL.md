@@ -17,13 +17,13 @@ If any check fails, stop immediately. Tell the orchestrator which prerequisite i
 
 ## Inputs
 
-- **Company entry:** Single object from `tracked_companies.json` with fields: `name`, `url`, `careers_url`, `ats_type`, `ats_url`.
+- **Company entry:** Single object from `tracked_companies.json` with fields: `name`, `url`, `careers_url`, `ats_type`, `ats_url`, `scan_filter`.
 
 ## Execution
 
 ### Path A — ATS API (preferred)
 
-If `ats_type` is `greenhouse`, `lever`, or `ashby` and `ats_url` is set:
+If `ats_type` is `greenhouse`, `lever`, `ashby`, `smartrecruiters`, `recruitee`, or `bamboohr` and `ats_url` is set:
 
 1. Fetch `ats_url` using WebFetch.
 2. Parse response into job entries using the known shape for that provider.
@@ -34,10 +34,13 @@ If `ats_type` is `greenhouse`, `lever`, or `ashby` and `ats_url` is set:
 - **Greenhouse:** `{ jobs: [{ id, title, location: { name }, absolute_url, content, updated_at }] }`
 - **Lever:** `[{ id, text, hostedUrl, description, createdAt, categories: { location } }]`
 - **Ashby:** `{ results: [{ id, title, location, jobUrl, descriptionHtml, publishedAt }] }`
+- **SmartRecruiters:** `{ content: [{ id, name, location: { city, country }, ref, releasedDate }] }`
+- **Recruitee:** `{ offers: [{ id, title, city, country, url, created_at }] }`
+- **BambooHR:** `[{ id, title, location, department, url }]`
 
 ### Path B — Playwright (fallback)
 
-If `ats_type` is `workday`, `bamboohr`, `playwright-only`, or if Path A failed:
+If `ats_type` is `workday`, `icims`, `taleo`, `successfactors`, `teamtailor`, `rippling`, `jobvite`, `playwright-only`, or if Path A failed:
 
 1. Navigate to `careers_url` using Playwright.
 2. Locate job listing elements — look for repeated link patterns containing role titles, department, and location.
@@ -74,6 +77,7 @@ Return a JSON array — one entry per open listing found:
 - `description` may be empty string if Path B was used — that is acceptable.
 - `posted_at` may be null if not available from the source.
 - Deduplicate: omit any listing with the same title + company as another entry.
+- **scan_filter:** If the company entry has a non-null `scan_filter`, drop any listing whose title and description do not contain the filter string (case-insensitive). This handles parent/shared boards where the ATS slug belongs to a different company.
 
 Return an empty array `[]` if no listings are found — do not error.
 

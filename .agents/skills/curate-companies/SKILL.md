@@ -40,6 +40,7 @@ Return a JSON array the orchestrator can append to `data/tracked_companies.json`
     "careers_url": "https://company.com/careers",
     "ats_type": null,
     "ats_url": null,
+    "scan_filter": null,
     "added_at": "YYYY-MM-DD",
     "status": "pending",
     "last_scanned": null
