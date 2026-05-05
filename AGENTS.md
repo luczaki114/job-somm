@@ -32,7 +32,7 @@ Run through these checks IN ORDER. Stop at the first issue and tell the user wha
 ### 6. Check `data/jobs.json` for unevaluated entries (`score: null` and `skipped: false`)
 - FOUND → Suggest `evaluate-job`.
 
-### 7. Check `data/jobs.json` for high-scoring entries (`score ≥ 7`, `skipped: false`, `cv_generated: false`)
+### 7. Check `data/jobs.json` for high-scoring entries (`score ≥ 7`, `skipped: false`, `output_generated: false`)
 - FOUND → Suggest `generate-cv <job-id>`.
 
 ### 8. All clear → Surface any relevant open questions from the OQ board below, then await instruction.
@@ -208,8 +208,8 @@ Used by `evaluate-job` to score jobs consistently. Score: 1–10.
 - After `detect-ats` returns → write `ats_type` and `ats_url` fields to matching entries in `tracked_companies.json`.
 - After `company-scan` returns → append job entries to `data/jobs.json`; update `status` and `last_scanned` on the company entry in `tracked_companies.json`.
 - After `research-company` returns → write to `data/company_fit/{slug}.md`. If the company is not in `tracked_companies.json` and fit is Strong or Acceptable, add an entry.
-- After `evaluate-job` returns → write `score`, `evaluation`, and `company_fit` fields into `data/jobs.json`.
-- After `generate-cv` returns → save the CV to `output/<job-id>.md`; set `cv_generated: true` and `cv_path: "output/<job-id>.md"` on the job entry in `data/jobs.json`.
+- After `evaluate-job` returns → write `score` field into `data/jobs.json`.
+- After `generate-cv` returns → save the CV to `output/<job-id>.md`; set `output_generated: true` on the job entry in `data/jobs.json`.
 
 ---
 
